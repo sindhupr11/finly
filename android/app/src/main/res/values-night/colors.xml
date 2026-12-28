@@ -1,0 +1,4 @@
+<resources>
+    <color name="level_ok">@android:color/system_accent1_200</color>
+    <color name="level_yellow">#FFCA28</color>
+</resources>

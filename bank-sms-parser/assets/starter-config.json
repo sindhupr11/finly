@@ -1,0 +1,12 @@
+{
+  "currency": ["Rs", "INR", "₹"],
+  "currency_after": false,
+  "decimal": ".",
+  "minor_digits": 2,
+  "day_first": true,
+  "banks": {},
+  "accounts": {},
+  "safe_words": [],
+  "rules": [],
+  "merchant": []
+}
