@@ -123,6 +123,38 @@ class ReviewTest {
         tap("Accounts"); ui.onNode(hasText("Savings") and isToggleable()).performClick(); tap("Done"); see("Out ₹20.00 · In ₹0.00")
         tap("Clear"); see("4 transactions"); tap("Names"); ui.onNode(hasText("Cafe", ignoreCase = true) and isToggleable()).performClick(); tap("Done"); see("Out ₹120.00 · In ₹0.00"); shot("filter")
         ui.onAllNodesWithText("Metro").assertCountEquals(0)
+        tap("Clear"); see("Net out ₹116.00"); tap("Labels"); for (l in listOf("Food", "Travel")) ui.onNode(hasText(l) and isToggleable()).performClick(); tap("Done"); see("2 labels"); see("Net out ₹123.00"); shot("filter")
+        tap("Clear"); ui.onNodeWithText("Types").performScrollTo(); tap("Types"); ui.onNode(hasText("Money in") and isToggleable()).performClick(); tap("Done"); see("Net in ₹7.00"); see("1 type")
+    }
+
+    @Test fun filtersByWhatCountsInTheBudget() {
+        fun add(d: Details) = app.change({ it.save(null, d, true) })
+        val spend = Details(Kind.SPEND, 10000, LocalDate.now(), "Cafe", CASH, setOf(1))
+        add(spend); add(spend.copy(amount = 4000, excluded = true)); add(Details(Kind.MONEY_IN, 3000, LocalDate.now(), "Friend", paidBack = true)); add(Details(Kind.MONEY_IN, 500, LocalDate.now(), "Office")); see("Net out ₹105.00")
+        ui.onNodeWithText("Budget").performScrollTo(); tap("Budget"); for (b in listOf("Counted", "Paid back")) ui.onAllNodes(hasText(b) and isToggleable()).onFirst().performClick(); tap("Done"); see("Net out ₹70.00"); see("2 budget choices")
+    }
+
+    @Test fun showsOnlyChosenDates() {
+        app.change({ it.save(null, Details(Kind.SPEND, 500, LocalDate.now(), "Now", CASH, setOf(1)), true) }); app.change({ it.save(null, Details(Kind.SPEND, 900, LocalDate.now().minusDays(1), "Before", CASH, setOf(1)), true) })
+        val now = java.time.YearMonth.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")); tap(now); tap("Choose dates"); see("Show"); ui.onNodeWithText("Show").assertIsNotEnabled()
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Today", substring = true).fetchSemanticsNodes().isNotEmpty() || ui.onAllNodes(hasContentDescription("Today", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shot("dates"); ui.onAllNodes((hasText("Today", substring = true) or hasContentDescription("Today", substring = true)) and hasClickAction()).onLast().performClick(); tap("Show")
+        see("Net out ₹5.00"); see("1 transaction"); see(LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")))
+        screen.recreate(); see("Net out ₹5.00"); shot("range")
+    }
+
+    @Test fun deletingABankTransactionAsksFirst() {
+        tap("4 to review"); tap("Tea Shop"); tap("Delete"); see("Delete this transaction?"); tap("Cancel"); gone("Delete this transaction?"); assertEquals(4, app.store.all().size)
+        tap("Delete"); see("Delete this transaction?"); ui.onAllNodesWithText("Delete").onLast().performClick(); see("Deleted"); gone("Tea Shop"); assertEquals(3, app.store.all().size)
+    }
+
+    @Test fun theBudgetOpensABreakdownByLabel() {
+        fun add(d: Details) = app.change({ it.save(null, d, true) })
+        val spend = Details(Kind.SPEND, 30000, LocalDate.now(), "Dinner", CASH, setOf(1))
+        app.change({ app.monthlyLimit = 100000 }); add(spend); add(spend.copy(amount = 10000, name = "Bus", labels = setOf(1, 3))); add(spend.copy(amount = 7000, name = "Gift", excluded = true))
+        tap("₹400.00"); see("Food"); see("100% · 2 transactions"); see("25% · 1 transaction"); see("Some transactions have more than one label and count under each, so the labels add up to more than the total."); shot("breakdown")
+        tap("Travel"); see("Bus"); ui.onAllNodesWithText("Dinner").assertCountEquals(0); shot("part"); ui.onNodeWithContentDescription("Back").performClick()
+        tap("Change limit"); ui.onNodeWithText("Limit").performTextReplacement("500"); tap("Save"); see("₹100.00 left of ₹500.00 · 80% used")
     }
 
     @Test fun selfTransfersHaveTheirOwnTabAndCanBeUndone() {

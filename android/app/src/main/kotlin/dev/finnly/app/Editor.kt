@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.finnly.engine.Kind
 import java.time.LocalDate
 
-private const val DAY = 86_400_000L
+const val DAY = 86_400_000L
 
 /** Changes a transaction, or adds a spend when [t] is null. Nothing is saved until a button is tapped. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +91,7 @@ fun Editor(d: Data, t: Transaction?, go: Actions) {
         Modifier.imePadding(),
         topBar = {
             TopAppBar({ Text(if (t == null) "Add spend" else if (t.reviewed) "Edit" else "Check details", Modifier.semantics { heading() }) },
-                navigationIcon = { BackButton(::askToLeave) }, actions = { if (t?.manual == true) TextButton({ dialog = "delete" }) { Text("Delete") } })
+                navigationIcon = { BackButton(::askToLeave) }, actions = { if (t != null && t.pair == null) TextButton({ dialog = "delete" }) { Text("Delete") } })
         },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
@@ -139,8 +139,9 @@ fun Editor(d: Data, t: Transaction?, go: Actions) {
     val close = { dialog = null }
     when (dialog) {
         "discard" -> Ask("Discard changes?", null, "Discard", "Keep editing", close) { close(); leave() }
-        "delete" -> Ask("Delete this spend?", "You added it by hand, so it can't be brought back.", "Delete", "Cancel", close) {
-            close(); if (!closed) { leave(); go.app.change({ it.delete(t!!.id) }) { go.say("Deleted", null) } }
+        "delete" -> Ask(if (t!!.manual) "Delete this spend?" else "Delete this transaction?",
+            if (t.manual) "You added it by hand, so it can't be brought back." else "Finly can't read the bank's message again, so it can't be brought back. To only hide it, choose \"Not a transaction\" instead.", "Delete", "Cancel", close) {
+            close(); if (!closed) { leave(); go.app.change({ it.delete(t.id) }) { go.say(if (it) "Deleted" else "Not deleted, because it's now part of a self transfer", null) } }
         }
         "label" -> NameDialog("New label", "", close) { n -> close(); go.app.change({ it.addLabel(n) }) { if (it !in labels) { labels = labels + it; problem = null } }; null }
         "date" -> {

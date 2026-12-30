@@ -83,7 +83,9 @@ fun FinnlyTheme(content: @Composable () -> Unit) {
 class Data(val setup: Setup, val rows: List<Transaction>, val labels: List<Label>, val limit: Long?, val reminder: LocalTime?,
     val lastBackup: LocalDateTime?, val oldWaiting: Int, val oldAdded: Int, val hasPassword: Boolean, val lockOn: Boolean) {
     val month: YearMonth = YearMonth.now()
-    val meter = limit?.let { Meter(rows.spentIn(month), it) }
+    val spent = rows.spentIn(month)
+    val meter = limit?.let { Meter(spent, it) }
+    val parts = rows.partsIn(month, labels)
     val waiting = rows.filter { !it.reviewed }.sortedByDescending { it.needsChecking }
     val hidden = rows.filter { it.reviewed && it.details.kind == Kind.NONE }
     val listed = rows.filter { it.reviewed && (it.details.kind == Kind.SPEND || it.details.kind == Kind.MONEY_IN) }
@@ -173,6 +175,8 @@ private fun Finly(app: FinnlyApp, resumed: Int, reviewTaps: MutableStateFlow<Int
             "transfer" -> d.rows.firstOrNull { it.id == screen.substringAfter(':').toLong() && it.pair != null }?.let { Transfer(d, it, go) } ?: LaunchedEffect(Unit) { go.back() }
             "add" -> Editor(d, null, go)
             "edit" -> d.rows.firstOrNull { it.id == screen.substringAfter(':').toLong() }?.let { Editor(d, it, go) } ?: LaunchedEffect(Unit) { go.back() }
+            "breakdown" -> Breakdown(d, go)
+            "part" -> PartScreen(d, screen.substringAfter(':').toLongOrNull(), go)
             "settings" -> SettingsScreen(d, go)
             "accounts" -> Accounts(d.setup, error, choose, go)
             "backup" -> BackupScreen(d, error, restore, go)

@@ -97,14 +97,14 @@ private fun LabelMenu(d: Data, x: Details, choose: (Set<Long>) -> Unit) = Box {
 }
 
 @Composable
-fun ReviewedRow(d: Data, t: Transaction, open: () -> Unit) {
+fun ReviewedRow(d: Data, t: Transaction, showDay: Boolean = false, open: () -> Unit) {
     val x = t.details
     ListItem(
         modifier = Modifier.clickable(onClick = open),
         headlineContent = { Text(title(x), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Column {
-                Text((d.labels(x).map { it.name } + placeName(d.setup, x.place)).filterNotNull().joinToString(" · "))
+                Text((listOf(if (showDay) dayName(x.date) else null) + d.labels(x).map { it.name } + placeName(d.setup, x.place)).filterNotNull().joinToString(" · "))
                 budgetNote(x)?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
             }
         },

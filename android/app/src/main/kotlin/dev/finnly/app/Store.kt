@@ -61,10 +61,23 @@ data class Transaction(
 }
 
 /** Reviewed spends from any account or cash, unless excluded, less what people paid back. Other money in and self transfers never count. */
-fun List<Transaction>.spentIn(month: YearMonth) = filter { it.reviewed && YearMonth.from(it.details.date) == month }.sumOf {
+fun List<Transaction>.spentIn(month: YearMonth) = countedIn(month).sumOf { it.effect }.coerceAtLeast(0)
+
+fun List<Transaction>.countedIn(month: YearMonth) = filter {
     val x = it.details
-    when { x.kind == Kind.SPEND && !x.excluded -> x.amount ?: 0; x.kind == Kind.MONEY_IN && x.paidBack -> -(x.amount ?: 0); else -> 0L }
-}.coerceAtLeast(0)
+    it.reviewed && YearMonth.from(x.date) == month && ((x.kind == Kind.SPEND && !x.excluded) || (x.kind == Kind.MONEY_IN && x.paidBack))
+}
+
+/** What a counted transaction does to the budget: up for a spend, down for money paid back. */
+val Transaction.effect get() = (details.amount ?: 0).let { if (details.kind == Kind.MONEY_IN) -it else it }
+
+/** One line of the breakdown. No [label] is for paid back money without one. */
+class Part(val label: Label?, val rows: List<Transaction>) { val amount = rows.sumOf { it.effect } }
+
+/** What's behind [spentIn], largest first. A spend with two labels is in both, so the parts can add up to more. */
+fun List<Transaction>.partsIn(month: YearMonth, labels: List<Label>): List<Part> = countedIn(month).let { rows ->
+    (labels.map { l -> Part(l, rows.filter { l.id in it.details.labels }) } + Part(null, rows.filter { it.details.labels.isEmpty() })).filter { it.rows.isNotEmpty() }.sortedByDescending { it.amount }
+}
 
 /** Both messages of a self transfer usually arrive within a minute or two. */
 private const val PAIR_MINUTES = 10L
@@ -276,8 +289,8 @@ class Store(context: Context, name: String = "finnly.db") : SQLiteOpenHelper(con
     /** Brings back something marked "Not a transaction". It has to be checked again. */
     fun bringBack(id: Long) = writableDatabase.execSQL("UPDATE transactions SET kind=NULL, reviewed=0 WHERE id=? AND kind='NONE'", arrayOf(id))
 
-    /** Only spends added by hand. Bank messages are hidden instead, so they can be brought back. */
-    fun delete(id: Long) { writableDatabase.delete("transactions", "id=? AND manual=1", arrayOf("$id")) }
+    /** For good. Half of a self transfer has to be split from the other half first. Says whether it was deleted. */
+    fun delete(id: Long) = writableDatabase.delete("transactions", "id=? AND pair_id IS NULL", arrayOf("$id")) == 1
 
     fun labels() = readableDatabase.rawQuery("SELECT id, name FROM tags ORDER BY id", null).rows { Label(it.getLong(0), it.getString(1)) }
 

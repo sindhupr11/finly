@@ -73,10 +73,22 @@ class StoreTest {
         store.save(id, d.copy(kind = Kind.NONE), true); assertTrue(get(id).details.labels.isEmpty()); assertFalse(get(id).details.excluded)
     }
 
-    @Test fun addedByHandCountsAtOnceAndOnlyThoseCanBeDeleted() {
+    @Test fun addedByHandCountsAtOnceAndAnythingUnpairedCanBeDeleted() {
         val sms = message(Kind.SPEND); val mine = store.save(null, Details(Kind.SPEND, 2000, today, "Tea", labels = setOf(label("Food"))), true)
         assertTrue(get(mine).reviewed && get(mine).manual)
-        store.delete(sms); store.delete(mine); assertEquals(listOf(sms), store.all().map { it.id })
+        assertTrue(store.delete(mine)); store.setLabels(sms, setOf(label("Food"))); assertTrue(store.delete(sms)); assertFalse(store.delete(sms)); assertTrue(store.all().isEmpty())
+        val out = bank("ONE", Kind.SPEND, 100, 0); val into = bank("THREE", Kind.MONEY_IN, 100, 1)
+        assertFalse(store.delete(out)); assertEquals(2, store.all().size); store.unpair(out); assertTrue(store.delete(out)); assertEquals(listOf(into), store.all().map { it.id })
+    }
+
+    @Test fun theBreakdownCountsWhatTheMeterCounts() {
+        val food = label("Food"); val travel = label("Travel"); val month = java.time.YearMonth.from(today)
+        fun add(amount: Long, labels: Set<Long>, kind: Kind = Kind.SPEND, date: LocalDate = today, excluded: Boolean = false, paidBack: Boolean = false) = store.save(null, Details(kind, amount, date, "X", CASH, labels, null, excluded, paidBack), true)
+        add(1000, setOf(food)); add(300, setOf(food, travel)); add(50, setOf(travel), excluded = true); add(70, setOf(food), date = today.minusMonths(1))
+        add(200, setOf(food), Kind.MONEY_IN, paidBack = true); add(100, emptySet(), Kind.MONEY_IN, paidBack = true); add(9000, setOf(label("Salary")), Kind.MONEY_IN); message(Kind.SPEND)
+        val parts = store.all().partsIn(month, store.labels())
+        assertEquals(listOf("Food" to 1100L, "Travel" to 300L, null to -100L), parts.map { it.label?.name to it.amount }); assertEquals(listOf(3, 1, 1), parts.map { it.rows.size })
+        assertEquals(1000L, store.all().spentIn(month))
     }
 
     @Test fun hiddenOnesComeBackToBeChecked() {
