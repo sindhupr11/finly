@@ -90,8 +90,7 @@ fun Editor(d: Data, t: Transaction?, go: Actions) {
     Scaffold(
         Modifier.imePadding(),
         topBar = {
-            TopAppBar({ Text(if (t == null) "Add spend" else if (t.reviewed) "Edit" else "Check details", Modifier.semantics { heading() }) },
-                navigationIcon = { BackButton(::askToLeave) }, actions = { if (t != null && t.pair == null) TextButton({ dialog = "delete" }) { Text("Delete") } })
+            Bar(if (t == null) "Add spend" else if (t.reviewed) "Edit" else "Check details", ::askToLeave) { if (t != null && t.pair == null) TextButton({ dialog = "delete" }) { Text("Delete") } }
         },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {

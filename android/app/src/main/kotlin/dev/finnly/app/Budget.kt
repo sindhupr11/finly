@@ -1,5 +1,6 @@
 package dev.finnly.app
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
@@ -7,13 +8,21 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.finnly.engine.Level
@@ -24,24 +33,35 @@ import java.util.Locale
 @Composable
 fun BudgetCard(d: Data, go: Actions) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    Card({ if (d.meter == null) editing = true else go.open("breakdown") }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+    Card({ if (d.meter == null) editing = true else go.open("breakdown") }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), colors = CardDefaults.cardColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val m = d.meter
             if (m == null) {
                 Text("Set a monthly budget", style = MaterialTheme.typography.titleLarge)
                 Text("See how much of it you've used, across all your accounts and cash.")
-                if (d.parts.isNotEmpty()) OutlinedButton({ go.open("breakdown") }) { Text("See spending by label") }
+                if (d.parts.isNotEmpty()) OutlinedButton({ go.open("breakdown") }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) { Text("See spending by label") }
             } else {
-                Text("${monthName(d)} spending", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(money(d.setup, m.spent), style = MaterialTheme.typography.headlineMedium)
-                LinearProgressIndicator({ m.fraction }, Modifier.fillMaxWidth().height(12.dp), color = levelColor(m.level),
-                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), strokeCap = StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {})
+                Gauge(m.fraction, levelColor(m.level), Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("${monthName(d)} spending", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(money(d.setup, m.spent), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
                 // The words say the same as the colour, so it isn't the only sign.
-                Text(meterText(d, m))
+                Text(meterText(d, m), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
     if (editing) BudgetDialog(d, go) { editing = false }
+}
+
+/** The half circle from the icon. It fills from the left as the budget is used. */
+@Composable
+private fun Gauge(fraction: Float, color: Color, modifier: Modifier, inside: @Composable ColumnScope.() -> Unit) {
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+    Box(modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1.85f).drawBehind {
+        val w = 18.dp.toPx(); val across = Size(size.width - w, size.width - w); val from = Offset(w / 2, w / 2); val line = Stroke(w, cap = StrokeCap.Round)
+        drawArc(track, 180f, 180f, false, from, across, style = line)
+        if (fraction > 0) drawArc(color, 180f, 180f * fraction.coerceAtMost(1f), false, from, across, style = line)
+    }, Alignment.BottomCenter) { Column(Modifier.padding(horizontal = 32.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, content = inside) }
 }
 
 private fun meterText(d: Data, m: Meter) = if (m.level == Level.OVER) "${money(d.setup, -m.left)} over your ${money(d.setup, m.limit)} limit" else "${money(d.setup, m.left)} left of ${money(d.setup, m.limit)} · ${m.percent}% used"

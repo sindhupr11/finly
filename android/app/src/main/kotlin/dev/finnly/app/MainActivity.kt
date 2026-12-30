@@ -6,16 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import dev.finnly.engine.InvalidSetup
 import dev.finnly.engine.Kind
 import dev.finnly.engine.Meter
@@ -40,7 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)) // the top bar is dark in both themes
         // Not when the screen is only being rebuilt, or reopened from recent apps.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) checkReminderTap(intent)
         app.change({ Reminder.sync(app) })
@@ -71,12 +70,6 @@ class MainActivity : ComponentActivity() {
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); checkReminderTap(intent) }
     private fun checkReminderTap(intent: Intent) { if (intent.getBooleanExtra(Reminder.OPEN_REVIEW, false)) reviewTaps.value++ }
-}
-
-@Composable
-fun FinnlyTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    MaterialTheme(if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)) { Surface(Modifier.fillMaxSize(), content = content) }
 }
 
 /** What the screens show. Loaded again after every change. */

@@ -87,7 +87,8 @@ fun Home(d: Data, resumed: Int, go: Actions) {
         item { OldMessagesCard(d, go) }
         item { BudgetCard(d, go) }
         item {
-            Card({ go.open("review") }, Modifier.fillMaxWidth().padding(16.dp)) {
+            // Gold only while something is waiting.
+            Card({ go.open("review") }, Modifier.fillMaxWidth().padding(16.dp), colors = if (d.waiting.isEmpty()) CardDefaults.cardColors() else CardDefaults.cardColors(Brand.accent, Brand.onAccent)) {
                 Column(Modifier.padding(16.dp)) {
                     val n = d.waiting.size
                     Text(if (n == 0) "Nothing to review" else "$n to review", style = MaterialTheme.typography.titleLarge)

@@ -1,1 +1,4 @@
-<resources><style name="Finly" parent="android:Theme.Material.NoActionBar" /></resources>
+<resources><style name="Finly" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/window</item>
+        <item name="android:windowSplashScreenBackground">#17452F</item>
+    </style></resources>

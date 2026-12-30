@@ -1,4 +1,7 @@
 <resources>
-    <color name="level_ok">@android:color/system_accent1_200</color>
+    <color name="level_ok">#7CCB9C</color>
     <color name="level_yellow">#FFCA28</color>
+    <!-- Lighter than by day, so they show up on dark green. -->
+    <color name="level_red">#FF7A6B</color>
+    <color name="level_over">#D32F2F</color>
 </resources>

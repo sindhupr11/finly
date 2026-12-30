@@ -1,5 +1,5 @@
 <resources>
-    <color name="level_ok">@android:color/system_accent1_600</color>
+    <color name="level_ok">#2A8A5C</color>
     <color name="level_yellow">#E6A700</color>
     <color name="level_red">#F44336</color>
     <color name="level_over">#9B0000</color>

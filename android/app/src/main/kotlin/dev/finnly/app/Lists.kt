@@ -34,14 +34,13 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 @Composable
-fun FirstRun(error: String?, choose: () -> Unit, restore: () -> Unit) = Column(
-    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    Text("Finly", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+fun FirstRun(error: String?, choose: () -> Unit, restore: () -> Unit) = Scaffold(topBar = { Bar("Finly", null) }) { pad -> Column(
+    Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
     Text("Choose the setup file made from your own bank messages. It tells Finly which accounts are yours and how your banks write.", style = MaterialTheme.typography.bodyLarge)
     Button(choose) { Text("Choose setup file") }
     TextButton(restore) { Text("Restore a backup instead") }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-}
+} }
 
 @Composable
 fun Review(d: Data, go: Actions) {
@@ -50,9 +49,8 @@ fun Review(d: Data, go: Actions) {
     Screen("Review", go, addSpend = true, actions = { if (ready.size > 1) TextButton({ confirm(ready.map { it.id }) }) { Text("Confirm all (${ready.size})") } }) {
         if (d.waiting.isEmpty()) item { Hint("Nothing left to review. Add any spends your bank didn't message you about.") }
         items(d.waiting, key = { it.id }) { t ->
-            Column(Modifier.animateItem()) {
+            Surface(Modifier.animateItem().fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
                 ReviewItem(d, t, { go.open("edit:${t.id}") }, { l -> go.app.change({ it.setLabels(t.id, l) }) }) { confirm(listOf(t.id)) }
-                HorizontalDivider()
             }
         }
     }
@@ -131,8 +129,8 @@ fun Hidden(d: Data, go: Actions) = Screen("Not a transaction", go) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Screen(title: String, go: Actions, isHome: Boolean = false, addSpend: Boolean = false, actions: @Composable RowScope.() -> Unit = {}, bottom: @Composable () -> Unit = {}, content: LazyListScope.() -> Unit) = Scaffold(
-    topBar = { TopAppBar({ Text(title, Modifier.semantics { heading() }) }, navigationIcon = { if (!isHome) BackButton(go.back) }, actions = actions) },
-    floatingActionButton = { if (addSpend) ExtendedFloatingActionButton({ go.open("add") }) { Text("Add spend") } },
+    topBar = { Bar(title, go.back.takeIf { !isHome }, actions) },
+    floatingActionButton = { if (addSpend) AddButton("Add spend") { go.open("add") } },
     bottomBar = bottom,
     snackbarHost = { SnackbarHost(go.snackbar) },
 ) { pad -> LazyColumn(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding()), contentPadding = PaddingValues(bottom = pad.calculateBottomPadding() + if (addSpend) 88.dp else 16.dp), content = content) }
@@ -177,7 +175,7 @@ private fun Amount(s: Setup, x: Details) = Text(x.amount?.let { (if (x.kind == K
 
 @Composable
 fun Header(text: String) = Text(text, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
-    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 
 @Composable
 fun Hint(text: String) = Text(text, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -39,7 +39,7 @@ object Reminder {
         val manager = app.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Daily review", NotificationManager.IMPORTANCE_DEFAULT))
         val open = Intent(app, MainActivity::class.java).putExtra(OPEN_REVIEW, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        manager.notify(ID, Notification.Builder(app, CHANNEL).setSmallIcon(R.drawable.icon_notification)
+        manager.notify(ID, Notification.Builder(app, CHANNEL).setSmallIcon(R.drawable.icon_notification).setColor(0xFF17452F.toInt())
             .setContentTitle(if (waiting == 0) "Anything to add today?" else "$waiting to review")
             .setContentText(if (waiting == 0) "Nothing is waiting. Add any small spends your bank didn't message you about." else "Confirm them, and add anything that's missing.")
             .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true)

@@ -3,7 +3,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.plugin.compose
 android {
     namespace = "dev.finnly.app"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
-    defaultConfig { applicationId = "dev.finnly.app"; minSdk = 34; targetSdk = 36; versionCode = 15; versionName = "0.10"
+    defaultConfig { applicationId = "dev.finnly.app"; minSdk = 34; targetSdk = 36; versionCode = 16; versionName = "0.11"
         manifestPlaceholders["label"] = "Finly"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

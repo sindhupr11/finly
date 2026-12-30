@@ -41,7 +41,7 @@ class Lock(private val app: FinnlyApp) {
 }
 
 @Composable
-fun LockScreen(unlock: () -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+fun LockScreen(unlock: () -> Unit) = Surface(Modifier.fillMaxSize(), color = Brand.bar, contentColor = Brand.onBar) { Column(Modifier.safeDrawingPadding().padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
     Text("Finly is locked", style = MaterialTheme.typography.headlineMedium)
-    Button(unlock) { Text("Unlock") }
-}
+    Button(unlock, colors = ButtonDefaults.buttonColors(Brand.accent, Brand.onAccent)) { Text("Unlock") }
+} }

@@ -2,7 +2,7 @@
 
 A private spending tracker for Android. It reads new SMS from your banks, lets you check and label each transaction, and shows how much of your monthly budget is used. It has no internet permission, so your data stays on your phone.
 
-**Status:** version 0.10, an early version that's still being tested. It has been tested on one phone running Android 16, with messages from two Indian banks.
+**Status:** version 0.11, an early version that's still being tested. It has been tested on one phone running Android 16, with messages from two Indian banks.
 
 ## Features
 
@@ -11,7 +11,7 @@ A private spending tracker for Android. It reads new SMS from your banks, lets y
 - Lets you add cash and small spends by hand
 - Uses your own labels, with filters by label, name, account, type, budget and dates, and a total of what went out minus what came in
 - Keeps transfers between your own accounts out of your spending
-- Shows one monthly budget with a coloured meter, and a breakdown by label
+- Shows one monthly budget on a coloured gauge, and a breakdown by label
 - Reminds you every day at 9 pm, or a time you choose
 - Keeps encrypted backups on the phone and has an app lock
 
